@@ -73,12 +73,7 @@ def _scopes(console: Console, report: RunReport, first_width: int) -> None:
 def _account(console: Console, report: RunReport, first_width: int) -> None:
     table = _table(console, "Account permissions")
     endpoint_width = _endpoint_width(report.account_rows)
-    _permission_columns(
-        table,
-        ("Check", "Endpoint", "Result", "Meaning"),
-        first_width,
-        endpoint_width,
-    )
+    _permission_columns(table, ("Check", "Endpoint", "Result", "Meaning"), first_width, endpoint_width)
     for row in report.account_rows:
         _add_permission(table, row, include_target=False)
     console.print(table)
@@ -87,12 +82,7 @@ def _account(console: Console, report: RunReport, first_width: int) -> None:
 def _targets(console: Console, report: RunReport, first_width: int) -> None:
     table = _table(console, "Target permissions")
     endpoint_width = _endpoint_width(report.target_rows)
-    _permission_columns(
-        table,
-        ("Target", "Check", "Endpoint", "Result", "Meaning"),
-        first_width,
-        endpoint_width,
-    )
+    _permission_columns(table, ("Target", "Check", "Endpoint", "Result", "Meaning"), first_width, endpoint_width)
     for row in report.target_rows:
         _add_permission(table, row, include_target=True)
     console.print(table)
@@ -109,18 +99,7 @@ def _first_column_width(report: RunReport) -> int:
 def _first_column_cells(report: RunReport) -> tuple[str, ...]:
     cells: list[str] = []
     if report.show_summary:
-        cells.extend(
-            (
-                "Field",
-                "Token kind",
-                "Login",
-                "Scopes",
-                "Rate limit",
-                "Used",
-                "Remaining",
-                "Reset",
-            )
-        )
+        cells.extend(("Field", "Token kind", "Login", "Scopes", "Rate limit", "Used", "Remaining", "Reset"))
     if report.show_scopes:
         cells.append("Scope")
         cells.extend(scope for scope, _allows in report.scope_rows)
@@ -135,12 +114,7 @@ def _first_column_cells(report: RunReport) -> tuple[str, ...]:
 
 def _columns(table: Table, headings: tuple[str, ...], first_width: int) -> None:
     """Pin the first column and let the remaining columns share the rest."""
-    table.add_column(
-        _heading(headings[0]),
-        width=first_width,
-        no_wrap=True,
-        overflow="ellipsis",
-    )
+    table.add_column(_heading(headings[0]), width=first_width, no_wrap=True, overflow="ellipsis")
     for heading in headings[1:]:
         table.add_column(_heading(heading), ratio=1)
 
@@ -151,39 +125,19 @@ def _endpoint_width(rows: tuple[ProbeRow, ...]) -> int:
     return max(cell_len(row.endpoint) for row in rows)
 
 
-def _permission_columns(
-    table: Table,
-    headings: tuple[str, ...],
-    first_width: int,
-    endpoint_width: int,
-) -> None:
+def _permission_columns(table: Table, headings: tuple[str, ...], first_width: int, endpoint_width: int) -> None:
     """Like ``_columns``, but keep probe endpoints on one line when possible."""
-    table.add_column(
-        _heading(headings[0]),
-        width=first_width,
-        no_wrap=True,
-        overflow="ellipsis",
-    )
+    table.add_column(_heading(headings[0]), width=first_width, no_wrap=True, overflow="ellipsis")
     for heading in headings[1:]:
         if heading == "Endpoint":
-            table.add_column(
-                _heading(heading),
-                min_width=endpoint_width,
-                no_wrap=True,
-                ratio=1,
-            )
+            table.add_column(_heading(heading), min_width=endpoint_width, no_wrap=True, ratio=1)
         else:
             table.add_column(_heading(heading), ratio=1)
 
 
 def _table(console: Console, title: str) -> Table:
     """Build a table that fills the console width."""
-    return Table(
-        title=_paint(title, "cyan", bold=True),
-        width=console.width,
-        expand=True,
-        header_style="none",
-    )
+    return Table(title=_paint(title, "cyan", bold=True), width=console.width, expand=True, header_style="none")
 
 
 def _add_permission(table: Table, row: ProbeRow, *, include_target: bool) -> None:

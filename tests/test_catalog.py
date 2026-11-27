@@ -2,16 +2,7 @@
 
 from __future__ import annotations
 
-from lupaxa.github_token_validator.probes import (
-    ACCOUNT_PROBES,
-    ORGANISATION_PROBES,
-    REPOSITORY_PROBES,
-    bind_endpoint,
-    header_value,
-    rate_limit_fields,
-    request_path,
-    status_result,
-)
+from lupaxa.github_token_validator.probes import ACCOUNT_PROBES, ORGANISATION_PROBES, REPOSITORY_PROBES, bind_endpoint, header_value, rate_limit_fields, request_path, status_result
 
 
 def test_catalog_checks_match_the_spec() -> None:
@@ -52,10 +43,7 @@ def test_catalog_checks_match_the_spec() -> None:
     assert ACCOUNT_PROBES[0].endpoint == "GET /user"
     assert ORGANISATION_PROBES[0].endpoint == "GET /orgs/{org}"
     assert REPOSITORY_PROBES[1].endpoint == "GET /repos/{owner}/{repo}/contents"
-    assert all(
-        probe.meaning.strip()
-        for probe in (*ACCOUNT_PROBES, *ORGANISATION_PROBES, *REPOSITORY_PROBES)
-    )
+    assert all(probe.meaning.strip() for probe in (*ACCOUNT_PROBES, *ORGANISATION_PROBES, *REPOSITORY_PROBES))
 
 
 def test_status_result_labels() -> None:
@@ -67,14 +55,8 @@ def test_status_result_labels() -> None:
 
 
 def test_request_path_and_binding() -> None:
-    assert (
-        request_path("GET /user/following?per_page=1") == "/user/following?per_page=1"
-    )
-    bound = bind_endpoint(
-        "GET /repos/{owner}/{repo}/contents",
-        owner="octo",
-        repo="hello",
-    )
+    assert request_path("GET /user/following?per_page=1") == "/user/following?per_page=1"
+    bound = bind_endpoint("GET /repos/{owner}/{repo}/contents", owner="octo", repo="hello")
     assert bound == "GET /repos/octo/hello/contents"
     encoded = bind_endpoint("GET /orgs/{org}", org="acme#")
     assert encoded == "GET /orgs/acme%23"

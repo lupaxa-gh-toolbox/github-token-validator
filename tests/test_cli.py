@@ -13,10 +13,7 @@ from tests.support import FakeGitHubClient, user_response
 _TOKEN = "ghp_supersecretvalue"
 
 
-def _factory(
-    responses: dict[str, GitHubResponse | Exception],
-    seen: list[tuple[str, int]],
-):
+def _factory(responses: dict[str, GitHubResponse | Exception], seen: list[tuple[str, int]]):
     def factory(token: str, timeout: int) -> FakeGitHubClient:
         seen.append((token, timeout))
         return FakeGitHubClient(responses, default=GitHubResponse(200, {}, None))
@@ -29,10 +26,7 @@ def _refuse(token: str, timeout: int) -> FakeGitHubClient:
 
 
 def _granted_user() -> dict[str, GitHubResponse | Exception]:
-    responses: dict[str, GitHubResponse | Exception] = {
-        request_path(probe.endpoint): GitHubResponse(200, {}, None)
-        for probe in ACCOUNT_PROBES
-    }
+    responses: dict[str, GitHubResponse | Exception] = {request_path(probe.endpoint): GitHubResponse(200, {}, None) for probe in ACCOUNT_PROBES}
     responses["/user"] = user_response()
     return responses
 
@@ -47,10 +41,7 @@ def test_help_and_version_exit_zero(capsys: pytest.CaptureFixture[str]) -> None:
     assert PROGRAM_VERSION_STRING in capsys.readouterr().out
 
 
-def test_missing_token_exits_two(
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
+def test_missing_token_exits_two(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     monkeypatch.delenv("GITHUB_TOKEN", raising=False)
     with pytest.raises(SystemExit) as exc:
         main([])
@@ -59,17 +50,11 @@ def test_missing_token_exits_two(
     assert "A token is required. Pass --token or set GITHUB_TOKEN." in captured.err
 
 
-def test_token_flag_overrides_environment(
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
+def test_token_flag_overrides_environment(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     monkeypatch.setenv("GITHUB_TOKEN", "ghp_fromenv")
     seen: list[tuple[str, int]] = []
     with pytest.raises(SystemExit) as exc:
-        main(
-            ["--token", _TOKEN, "--timeout", "3"],
-            client_factory=_factory(_granted_user(), seen),
-        )
+        main(["--token", _TOKEN, "--timeout", "3"], client_factory=_factory(_granted_user(), seen))
     captured = capsys.readouterr()
     assert exc.value.code == 0
     assert seen == [(_TOKEN, 3)]
@@ -96,10 +81,7 @@ def test_bad_timeout_exits_two(value: str) -> None:
     assert exc.value.code == 2
 
 
-@pytest.mark.parametrize(
-    "value",
-    ["nope", "octo/", "/hello", "octo/hello/extra", "octo/hel lo"],
-)
+@pytest.mark.parametrize("value", ["nope", "octo/", "/hello", "octo/hello/extra", "octo/hel lo"])
 def test_bad_repo_exits_two(value: str) -> None:
     with pytest.raises(SystemExit) as exc:
         main(["--token", _TOKEN, "--repo", value], client_factory=_refuse)
@@ -113,10 +95,7 @@ def test_blank_org_exits_two() -> None:
 
 
 @pytest.mark.parametrize("value", ["ac me", "acme/team"])
-def test_org_must_be_a_single_name(
-    value: str,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
+def test_org_must_be_a_single_name(value: str, capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit) as exc:
         main(["--token", "github_pat_fine", "--org", value], client_factory=_refuse)
     captured = capsys.readouterr()
@@ -125,10 +104,7 @@ def test_org_must_be_a_single_name(
     assert value not in captured.err
 
 
-def test_token_whitespace_is_removed(
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
+def test_token_whitespace_is_removed(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     monkeypatch.setenv("GITHUB_TOKEN", "  ghp_fromenv\n")
     seen: list[tuple[str, int]] = []
     with pytest.raises(SystemExit) as exc:
@@ -142,10 +118,7 @@ def test_client_is_closed_after_the_run() -> None:
     seen: list[FakeGitHubClient] = []
 
     def factory(token: str, timeout: int) -> FakeGitHubClient:
-        client = FakeGitHubClient(
-            _granted_user(),
-            default=GitHubResponse(200, {}, None),
-        )
+        client = FakeGitHubClient(_granted_user(), default=GitHubResponse(200, {}, None))
         seen.append(client)
         return client
 
@@ -155,9 +128,7 @@ def test_client_is_closed_after_the_run() -> None:
     assert seen[0].closed is True
 
 
-def test_unknown_flag_does_not_print_its_value(
-    capsys: pytest.CaptureFixture[str],
-) -> None:
+def test_unknown_flag_does_not_print_its_value(capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit) as exc:
         main(["--tokn", _TOKEN])
     captured = capsys.readouterr()
@@ -180,9 +151,7 @@ def test_refresh_token_skips_the_client(capsys: pytest.CaptureFixture[str]) -> N
 
 
 def test_user_401_prints_no_tables(capsys: pytest.CaptureFixture[str]) -> None:
-    responses: dict[str, GitHubResponse | Exception] = {
-        "/user": GitHubUnauthorizedError("GitHub rejected the token (HTTP 401).")
-    }
+    responses: dict[str, GitHubResponse | Exception] = {"/user": GitHubUnauthorizedError("GitHub rejected the token (HTTP 401).")}
     seen: list[tuple[str, int]] = []
     with pytest.raises(SystemExit) as exc:
         main(["--token", _TOKEN], client_factory=_factory(responses, seen))
@@ -193,19 +162,12 @@ def test_user_401_prints_no_tables(capsys: pytest.CaptureFixture[str]) -> None:
     assert _TOKEN not in captured.out + captured.err
 
 
-def test_later_401_prints_tables_gathered_so_far(
-    capsys: pytest.CaptureFixture[str],
-) -> None:
+def test_later_401_prints_tables_gathered_so_far(capsys: pytest.CaptureFixture[str]) -> None:
     responses = _granted_user()
-    responses["/user/emails"] = GitHubUnauthorizedError(
-        "GitHub rejected the token (HTTP 401)."
-    )
+    responses["/user/emails"] = GitHubUnauthorizedError("GitHub rejected the token (HTTP 401).")
     seen: list[tuple[str, int]] = []
     with pytest.raises(SystemExit) as exc:
-        main(
-            ["--token", _TOKEN, "--org", "acme", "--repo", "octo/hello"],
-            client_factory=_factory(responses, seen),
-        )
+        main(["--token", _TOKEN, "--org", "acme", "--repo", "octo/hello"], client_factory=_factory(responses, seen))
     captured = capsys.readouterr()
     assert exc.value.code == 1
     assert "Profile" in captured.out
@@ -221,11 +183,7 @@ def test_later_401_prints_tables_gathered_so_far(
         ("not-a-token", "Unknown"),
     ],
 )
-def test_resource_token_requires_a_target(
-    token: str,
-    label: str,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
+def test_resource_token_requires_a_target(token: str, label: str, capsys: pytest.CaptureFixture[str]) -> None:
     def factory(token_value: str, timeout: int) -> FakeGitHubClient:
         raise AssertionError(token_value)
 
@@ -239,10 +197,7 @@ def test_resource_token_requires_a_target(
 
 
 @pytest.mark.parametrize("token", ["ghp_classic", "gho_oauth", "ghu_user"])
-def test_scope_header_tokens_do_not_need_a_target(
-    token: str,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
+def test_scope_header_tokens_do_not_need_a_target(token: str, capsys: pytest.CaptureFixture[str]) -> None:
     seen: list[tuple[str, int]] = []
     with pytest.raises(SystemExit) as exc:
         main(["--token", token], client_factory=_factory(_granted_user(), seen))
@@ -257,10 +212,7 @@ def test_scope_header_tokens_do_not_need_a_target(
 def test_one_target_omits_the_other_catalog(capsys: pytest.CaptureFixture[str]) -> None:
     seen: list[tuple[str, int]] = []
     with pytest.raises(SystemExit) as exc:
-        main(
-            ["--token", "github_pat_fine", "--repo", "octo/hello"],
-            client_factory=_factory(_granted_user(), seen),
-        )
+        main(["--token", "github_pat_fine", "--repo", "octo/hello"], client_factory=_factory(_granted_user(), seen))
     captured = capsys.readouterr()
     assert exc.value.code == 0
     assert seen == [("github_pat_fine", 10)]

@@ -9,40 +9,22 @@ SCOPE_ALLOWS: dict[str, str] = {
         "plus related organisation resources that this scope includes"
     ),
     "repo:status": ("Read and write commit statuses without repository code access"),
-    "repo_deployment": (
-        "Read and write deployment statuses without repository code access"
-    ),
-    "public_repo": (
-        "Read and write access limited to public repositories, "
-        "including starring public repositories"
-    ),
-    "repo:invite": (
-        "Accept or decline repository collaboration invitations without code access"
-    ),
-    "security_events": (
-        "Read and write code-scanning security events without repository code access"
-    ),
+    "repo_deployment": ("Read and write deployment statuses without repository code access"),
+    "public_repo": ("Read and write access limited to public repositories, including starring public repositories"),
+    "repo:invite": ("Accept or decline repository collaboration invitations without code access"),
+    "security_events": ("Read and write code-scanning security events without repository code access"),
     "admin:repo_hook": "Read, write, ping, and delete repository hooks",
     "write:repo_hook": "Read, write, and ping repository hooks",
     "read:repo_hook": "Read and ping repository hooks",
-    "admin:org": (
-        "Full control of the organisation, its teams, projects, and memberships"
-    ),
+    "admin:org": ("Full control of the organisation, its teams, projects, and memberships"),
     "write:org": "Read and write organisation membership and organisation projects",
-    "read:org": (
-        "Read organisation membership, organisation projects, and team membership"
-    ),
+    "read:org": ("Read organisation membership, organisation projects, and team membership"),
     "admin:public_key": "Full control of public keys",
     "write:public_key": "Create, list, and view public keys",
     "read:public_key": "List and view public keys",
-    "admin:org_hook": (
-        "Read, write, ping, and delete organisation hooks created by this token"
-    ),
+    "admin:org_hook": ("Read, write, ping, and delete organisation hooks created by this token"),
     "gist": "Write gists",
-    "notifications": (
-        "Read notifications, mark threads read, watch or unwatch repositories, "
-        "and manage thread subscriptions"
-    ),
+    "notifications": ("Read notifications, mark threads read, watch or unwatch repositories, and manage thread subscriptions"),
     "user": "Read and write profile info. Includes `user:email` and `user:follow`",
     "read:user": "Read profile data",
     "user:email": "Read email addresses",

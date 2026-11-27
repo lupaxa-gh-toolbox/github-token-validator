@@ -10,13 +10,7 @@ from typing import NoReturn
 
 from lupaxa.github_token_validator.classify import classify_token
 from lupaxa.github_token_validator.client import GitHubClient, RequestsGitHubClient
-from lupaxa.github_token_validator.constants import (
-    DEFAULT_TIMEOUT,
-    EXIT_INTERRUPTED,
-    EXIT_USAGE,
-    PROGRAM_NAME,
-    PROGRAM_VERSION_STRING,
-)
+from lupaxa.github_token_validator.constants import DEFAULT_TIMEOUT, EXIT_INTERRUPTED, EXIT_USAGE, PROGRAM_NAME, PROGRAM_VERSION_STRING
 from lupaxa.github_token_validator.probes import run_validation
 from lupaxa.github_token_validator.report import render_report
 
@@ -26,11 +20,7 @@ def default_client_factory(token: str, timeout: int) -> GitHubClient:
     return RequestsGitHubClient(token, timeout)
 
 
-def main(
-    argv: Sequence[str] | None = None,
-    *,
-    client_factory: Callable[[str, int], GitHubClient] = default_client_factory,
-) -> None:
+def main(argv: Sequence[str] | None = None, *, client_factory: Callable[[str, int], GitHubClient] = default_client_factory) -> None:
     """Parse arguments, run probes, and exit."""
     try:
         code = execute(argv, client_factory, os.environ)
@@ -40,19 +30,12 @@ def main(
     raise SystemExit(code)
 
 
-def execute(
-    argv: Sequence[str] | None,
-    client_factory: Callable[[str, int], GitHubClient],
-    environ: Mapping[str, str],
-) -> int:
+def execute(argv: Sequence[str] | None, client_factory: Callable[[str, int], GitHubClient], environ: Mapping[str, str]) -> int:
     """Return the process exit code."""
     args = _parser().parse_args(None if argv is None else list(argv))
     token = _token(args.token, environ)
     if token is None:
-        print(
-            "A token is required. Pass --token or set GITHUB_TOKEN.",
-            file=sys.stderr,
-        )
+        print("A token is required. Pass --token or set GITHUB_TOKEN.", file=sys.stderr)
         return EXIT_USAGE
     org = None if args.org is None else args.org.strip()
     if args.org is not None and org == "":
@@ -87,32 +70,12 @@ class _Parser(argparse.ArgumentParser):
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = _Parser(
-        prog=PROGRAM_NAME,
-        description="Report what a GitHub token is allowed to do.",
-    )
-    parser.add_argument(
-        "-V", "--version", action="version", version=PROGRAM_VERSION_STRING
-    )
+    parser = _Parser(prog=PROGRAM_NAME, description="Report what a GitHub token is allowed to do.")
+    parser.add_argument("-V", "--version", action="version", version=PROGRAM_VERSION_STRING)
     parser.add_argument("-t", "--token", default=None)
     parser.add_argument("-T", "--timeout", type=_positive_int, default=DEFAULT_TIMEOUT)
-    parser.add_argument(
-        "--org",
-        default=None,
-        help=(
-            "Organisation to check. Required for fine-grained, installation, "
-            "and unknown tokens unless --repo is set"
-        ),
-    )
-    parser.add_argument(
-        "--repo",
-        type=_repo,
-        default=None,
-        help=(
-            "Repository to check as OWNER/NAME. Required for fine-grained, "
-            "installation, and unknown tokens unless --org is set"
-        ),
-    )
+    parser.add_argument("--org", default=None, help=("Organisation to check. Required for fine-grained, installation, and unknown tokens unless --repo is set"))
+    parser.add_argument("--repo", type=_repo, default=None, help=("Repository to check as OWNER/NAME. Required for fine-grained, installation, and unknown tokens unless --org is set"))
     return parser
 
 

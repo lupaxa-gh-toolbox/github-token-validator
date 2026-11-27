@@ -2,12 +2,7 @@
 
 from __future__ import annotations
 
-from lupaxa.github_token_validator.scopes import (
-    SCOPE_ALLOWS,
-    accepted_permission_rows,
-    allows_text,
-    scope_names,
-)
+from lupaxa.github_token_validator.scopes import SCOPE_ALLOWS, accepted_permission_rows, allows_text, scope_names
 
 _EXPECTED_SCOPES = frozenset(
     {
@@ -76,17 +71,9 @@ def test_missing_or_blank_header_is_none() -> None:
 
 def test_accepted_permissions_keep_header_order() -> None:
     header = "contents=read, metadata=read; pull_requests=write"
-    assert accepted_permission_rows(header) == (
-        ("contents", "read"),
-        ("metadata", "read"),
-        ("pull_requests", "write"),
-    )
-    assert accepted_permission_rows(None) == (
-        ("none", "GitHub sent no accepted permissions."),
-    )
-    assert accepted_permission_rows("not a permission") == (
-        ("none", "GitHub sent no accepted permissions."),
-    )
+    assert accepted_permission_rows(header) == (("contents", "read"), ("metadata", "read"), ("pull_requests", "write"))
+    assert accepted_permission_rows(None) == (("none", "GitHub sent no accepted permissions."),)
+    assert accepted_permission_rows("not a permission") == (("none", "GitHub sent no accepted permissions."),)
 
 
 def test_unknown_scope_has_no_local_description() -> None:
@@ -99,6 +86,4 @@ def test_repo_and_user_text_matches_the_spec() -> None:
         "statuses, invitations, collaborators, deployments, and webhooks, "
         "plus related organisation resources that this scope includes"
     )
-    assert SCOPE_ALLOWS["user"] == (
-        "Read and write profile info. Includes `user:email` and `user:follow`"
-    )
+    assert SCOPE_ALLOWS["user"] == ("Read and write profile info. Includes `user:email` and `user:follow`")

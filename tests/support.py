@@ -8,11 +8,7 @@ from lupaxa.github_token_validator.client import GitHubResponse
 class FakeGitHubClient:
     """Scripted responses keyed by request path."""
 
-    def __init__(
-        self,
-        responses: dict[str, GitHubResponse | Exception],
-        default: GitHubResponse | Exception | None = None,
-    ) -> None:
+    def __init__(self, responses: dict[str, GitHubResponse | Exception], default: GitHubResponse | Exception | None = None) -> None:
         """Store scripted responses."""
         self.calls: list[tuple[str, bool]] = []
         self.closed = False
@@ -36,10 +32,7 @@ class FakeGitHubClient:
         return GitHubResponse(item.status_code, item.headers, None)
 
 
-def user_response(
-    login: str | None = "octocat",
-    scopes: str | None = "repo",
-) -> GitHubResponse:
+def user_response(login: str | None = "octocat", scopes: str | None = "repo") -> GitHubResponse:
     """Build a GET /user response with rate-limit headers."""
     headers = {
         "X-RateLimit-Limit": "5000",

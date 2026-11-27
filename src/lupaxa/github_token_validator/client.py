@@ -9,11 +9,7 @@ from typing import Protocol
 import requests
 from requests import Session
 
-from lupaxa.github_token_validator.constants import (
-    API_BASE_URL,
-    API_VERSION,
-    USER_AGENT,
-)
+from lupaxa.github_token_validator.constants import API_BASE_URL, API_VERSION, USER_AGENT
 
 
 class GitHubUnauthorizedError(Exception):
@@ -48,9 +44,7 @@ class GitHubClient(Protocol):
 class RequestsGitHubClient:
     """requests-backed client. The token is sent only as a Bearer header."""
 
-    def __init__(
-        self, token: str, timeout: int, session: Session | None = None
-    ) -> None:
+    def __init__(self, token: str, timeout: int, session: Session | None = None) -> None:
         """Store the token, timeout, and session."""
         self._token = token
         self._timeout = timeout
@@ -78,22 +72,14 @@ class RequestsGitHubClient:
         except requests.Timeout:
             raise GitHubTransportError("GitHub request timed out.") from None
         except requests.ConnectionError:
-            raise GitHubTransportError(
-                "GitHub request failed: connection error."
-            ) from None
+            raise GitHubTransportError("GitHub request failed: connection error.") from None
         except requests.RequestException:
             raise GitHubTransportError("GitHub request failed.") from None
         if response.status_code == 401:
             raise GitHubUnauthorizedError("GitHub rejected the token (HTTP 401).")
         if _rate_limited(response.status_code, response.headers):
-            raise GitHubRateLimitError(
-                f"GitHub rate limit exceeded (HTTP {response.status_code})."
-            )
-        return GitHubResponse(
-            response.status_code,
-            {str(key): str(value) for key, value in response.headers.items()},
-            _login(response) if read_login else None,
-        )
+            raise GitHubRateLimitError(f"GitHub rate limit exceeded (HTTP {response.status_code}).")
+        return GitHubResponse(response.status_code, {str(key): str(value) for key, value in response.headers.items()}, _login(response) if read_login else None)
 
 
 def _rate_limited(status_code: int, headers: Mapping[str, str]) -> bool:

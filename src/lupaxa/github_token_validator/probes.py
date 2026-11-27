@@ -8,23 +8,9 @@ from datetime import UTC, datetime
 from urllib.parse import quote
 
 from lupaxa.github_token_validator.classify import TokenKind
-from lupaxa.github_token_validator.client import (
-    GitHubClient,
-    GitHubRateLimitError,
-    GitHubResponse,
-    GitHubTransportError,
-    GitHubUnauthorizedError,
-)
-from lupaxa.github_token_validator.constants import (
-    EXIT_FAILURE,
-    EXIT_SUCCESS,
-    EXIT_USAGE,
-)
-from lupaxa.github_token_validator.scopes import (
-    accepted_permission_rows,
-    allows_text,
-    scope_names,
-)
+from lupaxa.github_token_validator.client import GitHubClient, GitHubRateLimitError, GitHubResponse, GitHubTransportError, GitHubUnauthorizedError
+from lupaxa.github_token_validator.constants import EXIT_FAILURE, EXIT_SUCCESS, EXIT_USAGE
+from lupaxa.github_token_validator.scopes import accepted_permission_rows, allows_text, scope_names
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,13 +41,7 @@ def request_path(endpoint: str) -> str:
     return path
 
 
-def bind_endpoint(
-    endpoint: str,
-    *,
-    org: str | None = None,
-    owner: str | None = None,
-    repo: str | None = None,
-) -> str:
+def bind_endpoint(endpoint: str, *, org: str | None = None, owner: str | None = None, repo: str | None = None) -> str:
     """Fill placeholders whose arguments were passed."""
     text = endpoint
     if org is not None:
@@ -96,109 +76,39 @@ def rate_limit_fields(headers: Mapping[str, str]) -> tuple[str, str, str, str]:
 
 ACCOUNT_PROBES: tuple[Probe, ...] = (
     Probe("Profile", "GET /user", "Read the authenticated user profile"),
-    Probe(
-        "Emails", "GET /user/emails", "Read the authenticated user's email addresses"
-    ),
-    Probe(
-        "Following",
-        "GET /user/following?per_page=1",
-        "Read the users this account follows",
-    ),
-    Probe(
-        "Organisations", "GET /user/orgs?per_page=1", "Read organisation memberships"
-    ),
-    Probe(
-        "Org membership roles",
-        "GET /user/memberships/orgs?per_page=1",
-        "Read organisation membership roles",
-    ),
+    Probe("Emails", "GET /user/emails", "Read the authenticated user's email addresses"),
+    Probe("Following", "GET /user/following?per_page=1", "Read the users this account follows"),
+    Probe("Organisations", "GET /user/orgs?per_page=1", "Read organisation memberships"),
+    Probe("Org membership roles", "GET /user/memberships/orgs?per_page=1", "Read organisation membership roles"),
     Probe("Gists", "GET /gists?per_page=1", "Read gists"),
     Probe("Notifications", "GET /notifications?per_page=1", "Read notifications"),
     Probe("Public keys", "GET /user/keys?per_page=1", "Read public keys"),
     Probe("GPG keys", "GET /user/gpg_keys?per_page=1", "Read GPG keys"),
-    Probe(
-        "SSH signing keys",
-        "GET /user/ssh_signing_keys?per_page=1",
-        "Read SSH signing keys",
-    ),
-    Probe(
-        "Packages",
-        "GET /user/packages?package_type=npm&per_page=1",
-        "Read GitHub Packages",
-    ),
-    Probe(
-        "Repository list",
-        "GET /user/repos?per_page=1",
-        "Read whether the repository list is allowed. Do not print repository names",
-    ),
+    Probe("SSH signing keys", "GET /user/ssh_signing_keys?per_page=1", "Read SSH signing keys"),
+    Probe("Packages", "GET /user/packages?package_type=npm&per_page=1", "Read GitHub Packages"),
+    Probe("Repository list", "GET /user/repos?per_page=1", "Read whether the repository list is allowed. Do not print repository names"),
     Probe("Codespaces", "GET /user/codespaces?per_page=1", "Read codespaces"),
-    Probe(
-        "Installations",
-        "GET /user/installations?per_page=1",
-        "Read GitHub App installations",
-    ),
+    Probe("Installations", "GET /user/installations?per_page=1", "Read GitHub App installations"),
 )
 
 ORGANISATION_PROBES: tuple[Probe, ...] = (
     Probe("Organisation", "GET /orgs/{org}", "Read the organisation profile"),
-    Probe(
-        "Members",
-        "GET /orgs/{org}/members?per_page=1",
-        "Read organisation members. Do not print logins",
-    ),
+    Probe("Members", "GET /orgs/{org}/members?per_page=1", "Read organisation members. Do not print logins"),
     Probe("Hooks", "GET /orgs/{org}/hooks?per_page=1", "Read organisation hooks"),
-    Probe(
-        "Audit log",
-        "GET /orgs/{org}/audit-log?per_page=1",
-        "Read the organisation audit log",
-    ),
-    Probe(
-        "Actions permissions",
-        "GET /orgs/{org}/actions/permissions",
-        "Read organisation Actions permissions",
-    ),
-    Probe(
-        "Packages",
-        "GET /orgs/{org}/packages?package_type=npm&per_page=1",
-        "Read organisation packages",
-    ),
+    Probe("Audit log", "GET /orgs/{org}/audit-log?per_page=1", "Read the organisation audit log"),
+    Probe("Actions permissions", "GET /orgs/{org}/actions/permissions", "Read organisation Actions permissions"),
+    Probe("Packages", "GET /orgs/{org}/packages?package_type=npm&per_page=1", "Read organisation packages"),
 )
 
 REPOSITORY_PROBES: tuple[Probe, ...] = (
     Probe("Repository", "GET /repos/{owner}/{repo}", "Read repository metadata"),
-    Probe(
-        "Contents",
-        "GET /repos/{owner}/{repo}/contents",
-        "Read repository contents. Do not print paths",
-    ),
-    Probe(
-        "Hooks", "GET /repos/{owner}/{repo}/hooks?per_page=1", "Read repository hooks"
-    ),
-    Probe(
-        "Workflows",
-        "GET /repos/{owner}/{repo}/actions/workflows?per_page=1",
-        "Read Actions workflows. Do not print workflow names",
-    ),
-    Probe(
-        "Deployments",
-        "GET /repos/{owner}/{repo}/deployments?per_page=1",
-        "Read deployments",
-    ),
-    Probe(
-        "Invitations",
-        "GET /repos/{owner}/{repo}/invitations?per_page=1",
-        "Read repository invitations",
-    ),
-    Probe(
-        "Code scanning",
-        "GET /repos/{owner}/{repo}/code-scanning/alerts?per_page=1",
-        "Read code-scanning alerts",
-    ),
-    Probe(
-        "Commits",
-        "GET /repos/{owner}/{repo}/commits?per_page=1",
-        "Read commits. Do not print commit messages",
-    ),
+    Probe("Contents", "GET /repos/{owner}/{repo}/contents", "Read repository contents. Do not print paths"),
+    Probe("Hooks", "GET /repos/{owner}/{repo}/hooks?per_page=1", "Read repository hooks"),
+    Probe("Workflows", "GET /repos/{owner}/{repo}/actions/workflows?per_page=1", "Read Actions workflows. Do not print workflow names"),
+    Probe("Deployments", "GET /repos/{owner}/{repo}/deployments?per_page=1", "Read deployments"),
+    Probe("Invitations", "GET /repos/{owner}/{repo}/invitations?per_page=1", "Read repository invitations"),
+    Probe("Code scanning", "GET /repos/{owner}/{repo}/code-scanning/alerts?per_page=1", "Read code-scanning alerts"),
+    Probe("Commits", "GET /repos/{owner}/{repo}/commits?per_page=1", "Read commits. Do not print commit messages"),
 )
 
 
@@ -243,13 +153,7 @@ class _ProbeStep:
     path: str | None
 
 
-def run_validation(
-    *,
-    kind: TokenKind,
-    org: str | None,
-    repo: tuple[str, str] | None,
-    client: GitHubClient | None,
-) -> RunReport:
+def run_validation(*, kind: TokenKind, org: str | None, repo: tuple[str, str] | None, client: GitHubClient | None) -> RunReport:
     """Probe the token, or return the refresh-token summary."""
     if not kind.calls_api:
         return _not_requested(kind.label)
@@ -269,14 +173,7 @@ def run_validation(
     target_rows, error = _collect(client, _target_steps(org, repo))
     if error is not None:
         return _aborted(report, account_rows, target_rows, error)
-    return replace(
-        report,
-        account_rows=account_rows,
-        target_rows=target_rows,
-        exit_code=EXIT_SUCCESS,
-        show_account=bool(account_rows),
-        show_target=bool(target_rows),
-    )
+    return replace(report, account_rows=account_rows, target_rows=target_rows, exit_code=EXIT_SUCCESS, show_account=bool(account_rows), show_target=bool(target_rows))
 
 
 def _not_requested(kind_label: str) -> RunReport:
@@ -328,65 +225,27 @@ def _report_from_user(kind: TokenKind, user: GitHubResponse) -> RunReport:
 def _account_steps(user: GitHubResponse) -> tuple[_ProbeStep, ...]:
     """Return the completed Profile step followed by pending account steps."""
     profile = ACCOUNT_PROBES[0]
-    completed = _ProbeStep(
-        _row("", profile, profile.endpoint, status_result(user.status_code)),
-        None,
-    )
-    pending = tuple(
-        _ProbeStep(_row("", probe, probe.endpoint, ""), request_path(probe.endpoint))
-        for probe in ACCOUNT_PROBES[1:]
-    )
+    completed = _ProbeStep(_row("", profile, profile.endpoint, status_result(user.status_code)), None)
+    pending = tuple(_ProbeStep(_row("", probe, probe.endpoint, ""), request_path(probe.endpoint)) for probe in ACCOUNT_PROBES[1:])
     return (completed, *pending)
 
 
-def _target_steps(
-    org: str | None,
-    repo: tuple[str, str] | None,
-) -> tuple[_ProbeStep, ...]:
+def _target_steps(org: str | None, repo: tuple[str, str] | None) -> tuple[_ProbeStep, ...]:
     """Return organisation steps followed by repository steps."""
-    organisation = _bound_steps(
-        target="organisation",
-        probes=ORGANISATION_PROBES,
-        enabled=org is not None,
-        org=org,
-    )
+    organisation = _bound_steps(target="organisation", probes=ORGANISATION_PROBES, enabled=org is not None, org=org)
     owner, name = repo if repo is not None else (None, None)
-    repository = _bound_steps(
-        target="repository",
-        probes=REPOSITORY_PROBES,
-        enabled=repo is not None,
-        owner=owner,
-        repo=name,
-    )
+    repository = _bound_steps(target="repository", probes=REPOSITORY_PROBES, enabled=repo is not None, owner=owner, repo=name)
     return (*organisation, *repository)
 
 
-def _bound_steps(
-    *,
-    target: str,
-    probes: tuple[Probe, ...],
-    enabled: bool,
-    org: str | None = None,
-    owner: str | None = None,
-    repo: str | None = None,
-) -> tuple[_ProbeStep, ...]:
+def _bound_steps(*, target: str, probes: tuple[Probe, ...], enabled: bool, org: str | None = None, owner: str | None = None, repo: str | None = None) -> tuple[_ProbeStep, ...]:
     """Bind one target's endpoints when that target was requested."""
     if not enabled:
         return ()
-    return tuple(
-        _pending_bound_step(target, probe, org=org, owner=owner, repo=repo)
-        for probe in probes
-    )
+    return tuple(_pending_bound_step(target, probe, org=org, owner=owner, repo=repo) for probe in probes)
 
 
-def _pending_bound_step(
-    target: str,
-    probe: Probe,
-    *,
-    org: str | None,
-    owner: str | None,
-    repo: str | None,
-) -> _ProbeStep:
+def _pending_bound_step(target: str, probe: Probe, *, org: str | None, owner: str | None, repo: str | None) -> _ProbeStep:
     """Create a pending step with a bound endpoint."""
     endpoint = bind_endpoint(probe.endpoint, org=org, owner=owner, repo=repo)
     return _ProbeStep(_row(target, probe, endpoint, ""), request_path(endpoint))
@@ -397,10 +256,7 @@ def _row(target: str, probe: Probe, endpoint: str, result: str) -> ProbeRow:
     return ProbeRow(target, probe.check, endpoint, result, probe.meaning)
 
 
-def _collect(
-    client: GitHubClient,
-    steps: tuple[_ProbeStep, ...],
-) -> tuple[tuple[ProbeRow, ...], str | None]:
+def _collect(client: GitHubClient, steps: tuple[_ProbeStep, ...]) -> tuple[tuple[ProbeRow, ...], str | None]:
     """Complete steps until the first authentication or transport failure."""
     rows: list[ProbeRow] = []
     for step in steps:
@@ -422,10 +278,7 @@ def _request(client: GitHubClient, path: str) -> GitHubResponse | str:
         return str(exc)
 
 
-def _permission_fields(
-    kind: TokenKind,
-    headers: Mapping[str, str],
-) -> tuple[str, tuple[tuple[str, str], ...]]:
+def _permission_fields(kind: TokenKind, headers: Mapping[str, str]) -> tuple[str, tuple[tuple[str, str], ...]]:
     """Choose the scope or accepted-permission rows for this token kind."""
     if kind.permission_source == "accepted":
         header = header_value(headers, "X-Accepted-GitHub-Permissions")
@@ -460,19 +313,6 @@ def _hidden_failure(kind_label: str, error: str) -> RunReport:
     )
 
 
-def _aborted(
-    report: RunReport,
-    account_rows: tuple[ProbeRow, ...],
-    target_rows: tuple[ProbeRow, ...],
-    error: str,
-) -> RunReport:
+def _aborted(report: RunReport, account_rows: tuple[ProbeRow, ...], target_rows: tuple[ProbeRow, ...], error: str) -> RunReport:
     """Keep completed rows and hide empty result tables after a failure."""
-    return replace(
-        report,
-        account_rows=account_rows,
-        target_rows=target_rows,
-        error=error,
-        exit_code=EXIT_FAILURE,
-        show_account=bool(account_rows),
-        show_target=bool(target_rows),
-    )
+    return replace(report, account_rows=account_rows, target_rows=target_rows, error=error, exit_code=EXIT_FAILURE, show_account=bool(account_rows), show_target=bool(target_rows))
